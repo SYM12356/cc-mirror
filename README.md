@@ -44,7 +44,7 @@
 | 铃响之前 | `lingxiang/index.html` | `/lingxiang/` | 单文件，校园 3v3 / 5v5 MOBA |
 | 剑影江湖（中） | `jianying-bi/` | `/jianying/` | 桌面游戏 |
 | 剑影江湖（英） | `jianying-en/` | `/jianying-en/` | 同上，英文版 |
-| 汪义轩突围（**未上线**） | `other_games/SYM/tuwei/` | — | three.js 3D，草稿状态，5.2 MB |
+| 汪义轩突围 | `other_games/SYM/tuwei/` | `/other_games/SYM/tuwei/` | three.js 3D，单人战术突围，已适配触屏 |
 > 游戏入口有两种：站内标签（须臾 / 井字棋）用 `data-gtab` 切换面板；其余游戏都是**相对路径链接**（游戏区三张卡片 `racing/`、`matchstick/`、`lingxiang/`，桌游区的爆震空间 `blast/`）。这样主站与镜像共用同一份首页，各自读自己目录下的副本。
 ---
 ## 三、当前版本状态（2026-11-22 核对）
@@ -73,7 +73,7 @@
 │   └── lingxiang/3v3/          ← 铃响的 3v3 专用版（未上线）
 ├── jianying-bi/ jianying-en/   ← 剑影江湖中/英源码；jy-deploy/ 为 Cloudflare 部署目录
 ├── cc-mirror/                  ← cc.cd 镜像站根目录内容（与主站同构，1.5 MB）
-├── other_games/SYM/tuwei/      ← 汪义轩突围（three.js 草稿，未部署）
+├── other_games/SYM/tuwei/      ← 汪义轩突围（three.js，已上线，触屏已适配）
 ├── supabase-*.sql              ← 数据库脚本 v1→v10（见 SQL脚本说明.md）
 ├── 上传包-YYYYMMDD/            ← 按日期打好的上传 zip（主站 / 镜像各一个）
 ├── _sql-paste-pages/           ← 供浏览器复制 SQL 的临时页面
