@@ -342,8 +342,10 @@
   .risk-panel[data-kind="warn"] .teacher-state { color: #ffd774; animation: warnBlink .62s ease-in-out infinite; }
   .risk-panel[data-kind="warn"] { box-shadow: 0 0 0 2px rgba(232, 178, 60, .45), 0 4px 0 rgba(0, 0, 0, .16); }
   .risk-panel[data-kind="scan"] .teacher-state { color: #ffd08a; }
+  .risk-panel[data-kind="scan"] { box-shadow: 0 0 0 2px rgba(255, 208, 138, .22), 0 4px 0 rgba(0, 0, 0, .16); }
   .risk-panel[data-kind="approach"] .teacher-state,
   .risk-panel[data-kind="caught"] .teacher-state { color: #ff9a8b; }
+  .risk-panel[data-kind="approach"] { box-shadow: 0 0 0 2px rgba(255, 107, 90, .42), 0 4px 0 rgba(0, 0, 0, .16); }
   @keyframes warnBlink { 50% { opacity: .5; } }
   .risk-track {
     height: 10px;
@@ -364,6 +366,29 @@
   .risk-fill.high { background: #da7a44; }
   .risk-fill.danger { background: #d34536; animation: dangerPulse .55s ease-in-out infinite; }
   @keyframes dangerPulse { 50% { filter: brightness(1.35); } }
+  .seen-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    color: #ffc1b2;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .seen-title { flex: none; color: #ffb09f; letter-spacing: .04em; }
+  .seen-track {
+    flex: 1;
+    min-width: 20px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
+  }
+  .seen-track i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f2a552, #e64a3b); }
+  .seen-hint { flex: none; color: #ffe0d6; }
 
   .toast {
     position: absolute;
@@ -885,6 +910,8 @@
     .risk-panel { width: min(82%, 390px); gap: 1px; padding: 4px 8px 5px; border-width: 1.5px; border-radius: 9px; }
     .risk-head { margin-bottom: 2px; font-size: 9.5px; gap: 5px; }
     .risk-track { height: 8px; }
+    .seen-row { margin-top: 4px; gap: 4px; font-size: 9px; }
+    .seen-track { height: 5px; }
     .stage { border-width: 2px; border-radius: 16px; box-shadow: 0 5px 0 rgba(42, 36, 29, .16), 0 16px 32px rgba(60, 40, 20, .18); }
     .toast { padding: 5px 10px; font-size: 11px; bottom: 7px; max-width: 92%; }
     .catch-stamp { font-size: clamp(27px, 10vw, 54px); border-width: 3px; padding: 1px 12px 3px; }
@@ -1030,6 +1057,8 @@
     .risk-panel { width: min(72%, 390px); padding: 3px 7px 4px; border-width: 1.5px; border-radius: 8px; }
     .risk-head { font-size: 8.5px; margin-bottom: 1px; gap: 4px; }
     .risk-track { height: 6px; }
+    .seen-row { margin-top: 3px; gap: 3px; font-size: 8px; }
+    .seen-track { height: 4px; }
     .toast { font-size: 10px; padding: 4px 9px; bottom: 5px; }
 
     .overlay:not([hidden]) { padding: 10px; }
@@ -1111,6 +1140,11 @@
           <div class="risk-track" id="riskTrack" role="progressbar" aria-label="老师注意" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <i class="risk-fill" id="riskFill"></i>
           </div>
+          <div class="seen-row" id="seenRow" hidden>
+            <span class="seen-title">抓现行</span>
+            <span class="seen-track" id="seenTrack" role="progressbar" aria-label="被抓现行的进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="seenFill"></i></span>
+            <span class="seen-hint">别动！</span>
+          </div>
         </div>
       </div>
 
@@ -1127,8 +1161,9 @@
           <p class="game-hook">老师转身写板书时<strong>使劲浪</strong>，<br>老师要回头时<strong>立刻装乖</strong>。</p>
           <ul class="rule-list">
             <li><b>分越高，越显眼</b><span>鬼脸、哼歌、跳舞、电话粥，风险依次升高。</span></li>
-            <li><b>注意条满格就被抓</b><span>三条保证书用完，提前被请家长。</span></li>
-            <li><b>连击最高 ×3.0</b><span>一停就断，老师回头前记得收手。</span></li>
+            <li><b>老师盯着你别动手</b><span>被盯着还表演会被当场抓现行，注意条没满也没用。</span></li>
+            <li><b>注意条满格也会被抓</b><span>三条保证书用完，提前被请家长。</span></li>
+            <li><b>连击最高 ×3.0</b><span>装乖会立刻清零连击；只是停手不表演有 1 秒缓冲。</span></li>
           </ul>
           <p class="best-line">历史最高 <strong id="startBest">0</strong> 分 <span id="startGrade">· 等你开张</span></p>
           <div class="panel-actions">
@@ -1191,7 +1226,7 @@
         <span class="dock-hint">按一下开始 · 再按停止</span>
       </div>
       <div class="actions" id="actions"></div>
-      <p class="dock-note"><b>装乖</b>每秒消气 20，但会立刻中断连击；只是停手不表演，有 1 秒缓冲，只回气 6。</p>
+      <p class="dock-note"><b>写板书时</b>再动手；被老师盯着时，任何动作都会被当场抓现行。<b>装乖</b>消气 20，但会立刻中断连击。</p>
     </section>
   </main>
 
@@ -1220,6 +1255,8 @@
   const COMBO_MAX_TIER = 4;
   const CAUGHT_LOCK = 2.4;
   const CATCH_ATTENTION = 25;
+  const SIGHT_APPROACH_FACTOR = 0.72;
+  const SIGHT_FALLBACK = 0.55;
   const VIEW_W = 1280;
   const VIEW_H = 720;
 
@@ -1234,25 +1271,25 @@
 
   const ACTIONS = {
     face: {
-      id: 'face', name: '做鬼脸', points: 8, heat: 4, risk: 1,
+      id: 'face', name: '做鬼脸', points: 8, heat: 4, sight: 0.55, risk: 1,
       riskLabel: '低风险', riskClass: 'risk-low', color: '#e8b23c', soft: 'rgba(232,178,60,.2)',
       keyLabel: '1',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 10.3l1.7 1.1m0 0l-1.7 1.1M15.4 10.3l-1.7 1.1m0 0l1.7 1.1"/><path d="M8.6 15c2.1 2.2 4.7 2.2 6.8 0"/><path d="M11 16.5v2.1a1.2 1.2 0 0 0 2.4 0"/></svg>'
     },
     hum: {
-      id: 'hum', name: '抖腿哼歌', points: 14, heat: 7, risk: 2,
+      id: 'hum', name: '抖腿哼歌', points: 14, heat: 7, sight: 0.42, risk: 2,
       riskLabel: '中风险', riskClass: 'risk-mid', color: '#6aa9cc', soft: 'rgba(106,169,204,.22)',
       keyLabel: '2',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 17.2V6l9-2v11.2"/><circle cx="7.3" cy="17.2" r="2.2"/><circle cx="16.3" cy="15.2" r="2.2"/></svg>'
     },
     dance: {
-      id: 'dance', name: '跳舞', points: 24, heat: 11, risk: 3,
+      id: 'dance', name: '跳舞', points: 24, heat: 11, sight: 0.30, risk: 3,
       riskLabel: '高风险', riskClass: 'risk-high', color: '#d8763f', soft: 'rgba(216,118,63,.2)',
       keyLabel: '3',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="4.6" r="2.1"/><path d="M12 7.8v5.7M12 9.6L7.4 6.7M12 9.6l4.7-3M12 13.5l-3.8 4.4M12 13.5l4.2 4.2"/><path d="M4.7 9.2l.8 1.6M19.7 8.1l-.8 1.6"/></svg>'
     },
     phone: {
-      id: 'phone', name: '煲电话粥', points: 42, heat: 30, risk: 4,
+      id: 'phone', name: '煲电话粥', points: 42, heat: 30, sight: 0.22, risk: 4,
       riskLabel: '极高风险', riskClass: 'risk-extreme', color: '#c64335', soft: 'rgba(198,67,53,.18)',
       keyLabel: '4',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.2 4.5l3 .8.8 3-1.8 1.5a12 12 0 0 0 5 5l1.5-1.8 3 .8.8 3c.1.6-.4 1.2-1 1.3-6.5 1-12-4.5-13.6-11.3-.1-.7.4-1.3 1-1.3z"/><path d="M15.2 4.8c2 .7 3.4 2.1 4.1 4.1M15.8 7.4c1.1.4 1.9 1.2 2.3 2.3"/></svg>'
@@ -1270,16 +1307,17 @@
   const PHASES = [
     { kind: 'write', dur: 4.5, sens: 0.75, label: '老师正在写板书' },
     { kind: 'warn', dur: 0.9, sens: 0.75, label: '老师要回头了！' },
-    { kind: 'scan', dur: 2.8, sens: 1.6, label: '老师正在扫视' },
+    { kind: 'scan', dur: 2.8, sens: 1.6, label: '老师正盯着你，别动！' },
     { kind: 'write', dur: 3.5, sens: 0.75, label: '老师正在写板书' },
     { kind: 'warn', dur: 0.9, sens: 0.75, label: '老师要回头了！' },
-    { kind: 'approach', dur: 3.0, sens: 2.2, label: '老师走过来了！' }
+    { kind: 'approach', dur: 3.0, sens: 2.2, label: '老师就在面前，别动！' }
   ];
   const CAUGHT_LABEL = '被老师抓包了！';
+  const CAUGHT_LABEL_SEEN = '被老师抓个现行！';
 
   const GRADES = [
-    { min: 1600, letter: 'S', name: '罚站艺术家', blurb: '你把罚站站成了一门行为艺术。' },
-    { min: 1200, letter: 'A', name: '摸鱼课代表', blurb: '老师快回头时收手，时机拿捏得很准。' },
+    { min: 1500, letter: 'S', name: '罚站艺术家', blurb: '你把罚站站成了一门行为艺术。' },
+    { min: 1150, letter: 'A', name: '摸鱼课代表', blurb: '老师快回头时收手，时机拿捏得很准。' },
     { min: 700, letter: 'B', name: '罚站常客', blurb: '有模有样，就是偶尔没收住。' },
     { min: 0, letter: 'C', name: '老实孩子', blurb: '……你其实只是在认真罚站吧？' }
   ];
@@ -1329,6 +1367,9 @@
     riskPct: $('#riskPct'),
     riskTrack: $('#riskTrack'),
     riskFill: $('#riskFill'),
+    seenRow: $('#seenRow'),
+    seenTrack: $('#seenTrack'),
+    seenFill: $('#seenFill'),
     toast: $('#toast'),
     catchStamp: $('#catchStamp'),
     startBest: $('#startBest'),
@@ -1399,6 +1440,9 @@
     pendingEnd: false,
     lateShown: false,
     lastTickSecond: DURATION,
+    seenTime: 0,
+    lastSeenAction: null,
+    catchReason: 'attention',
     maxMult: 1,
     maxStreak: 0,
     popupAcc: 0,
@@ -1736,9 +1780,23 @@
       els.riskPanel.setAttribute('data-kind', kind);
     }
     let label = PHASES[s.phaseIndex].label;
-    if (s.caughtTimer > 0) label = CAUGHT_LABEL;
+    if (s.caughtTimer > 0) label = s.catchReason === 'seen' ? CAUGHT_LABEL_SEEN : CAUGHT_LABEL;
     else if (s.mode === 'ready') label = PHASES[0].label;
     setText(els.teacherState, label);
+
+    const watching = s.mode === 'playing' && s.caughtTimer <= 0 &&
+      (PHASES[s.phaseIndex].kind === 'scan' || PHASES[s.phaseIndex].kind === 'approach');
+    els.seenRow.hidden = !watching;
+    if (watching) {
+      const actionForLimit = isNaughtyId(s.action) ? s.action : (s.lastSeenAction || 'face');
+      const limit = sightLimitFor(actionForLimit, PHASES[s.phaseIndex].kind);
+      const seenPct = clamp(Math.round((s.seenTime / limit) * 100), 0, 100);
+      els.seenFill.style.width = seenPct + '%';
+      els.seenTrack.setAttribute('aria-valuenow', String(seenPct));
+    } else {
+      els.seenFill.style.width = '0%';
+      els.seenTrack.setAttribute('aria-valuenow', '0');
+    }
 
     const tier = s.comboTier;
     const mult = 1 + 0.5 * tier;
@@ -1757,9 +1815,21 @@
     return PHASES[state.phaseIndex];
   }
 
+  function isDirectSightKind(kind) {
+    return kind === 'scan' || kind === 'approach';
+  }
+
+  function sightLimitFor(actionId, kind) {
+    const action = ACTIONS[actionId];
+    const base = action && action.sight != null ? action.sight : SIGHT_FALLBACK;
+    return base * (kind === 'approach' ? SIGHT_APPROACH_FACTOR : 1);
+  }
+
   function enterPhase(index, notify) {
     state.phaseIndex = index;
     state.phaseTime = 0;
+    state.seenTime = 0;
+    state.lastSeenAction = null;
     const phase = PHASES[index];
     let dur = phase.dur;
     if (phase.kind === 'write' && state.timeLeft <= 20) {
@@ -1798,10 +1868,11 @@
     }
   }
 
-  function onCaught() {
+  function onCaught(reason) {
     const s = state;
     if (s.mode !== 'playing' || s.caughtTimer > 0) return;
 
+    s.catchReason = reason === 'seen' ? 'seen' : 'attention';
     s.hearts = Math.max(0, s.hearts - 1);
     s.caughtCount += 1;
     s.action = null;
@@ -1812,6 +1883,8 @@
     s.popupAcc = 0;
     s.popupTime = 0;
     s.emitTime = 0;
+    s.seenTime = 0;
+    s.lastSeenAction = null;
     s.attention = CATCH_ATTENTION;
     s.caughtTimer = CAUGHT_LOCK;
     if (s.hearts <= 0) s.pendingEnd = true;
@@ -1819,6 +1892,7 @@
     els.stage.classList.add('is-caught');
     window.clearTimeout(stampTimer);
     els.catchStamp.classList.remove('is-show');
+    els.catchStamp.innerHTML = s.catchReason === 'seen' ? '抓现行<span>！</span>' : '抓包<span>！</span>';
     void els.catchStamp.offsetWidth;
     els.catchStamp.classList.add('is-show');
     stampTimer = window.setTimeout(function () {
@@ -1836,7 +1910,7 @@
 
     spawnCatchBurst();
     sfx('caught');
-    showToast('被老师抓包了！', 'bad', 1700);
+    showToast(s.catchReason === 'seen' ? '还动！被老师抓个现行！' : '被老师抓包了！', 'bad', 1700);
     syncControls();
     updateHud();
   }
@@ -1918,6 +1992,7 @@
 
   function updateAction(dt) {
     const s = state;
+    let sightCaught = false;
     if (isNaughtyId(s.action)) {
       const prevTier = s.comboTier;
       s.streak += dt;
@@ -1943,7 +2018,13 @@
         s.popupAcc = 0;
         s.popupTime = 0;
       }
-      s.attention += action.heat * currentPhase().sens * dt;
+      const phase = currentPhase();
+      s.attention += action.heat * phase.sens * dt;
+      if (isDirectSightKind(phase.kind)) {
+        s.seenTime += dt;
+        s.lastSeenAction = s.action;
+        if (s.seenTime >= sightLimitFor(s.action, phase.kind)) sightCaught = true;
+      }
       s.emitTime += dt;
       emitActionEffects(s.action);
     } else {
@@ -1965,6 +2046,9 @@
       }
     }
     s.attention = clamp(s.attention, 0, 100);
+    if (isNaughtyId(s.action) && (sightCaught || s.attention >= 100)) {
+      onCaught(sightCaught ? 'seen' : 'attention');
+    }
   }
 
   function updateGame(dt) {
@@ -2011,8 +2095,9 @@
     }
 
     updateAction(dt);
+    if (s.caughtTimer > 0) return;
     updateTeacherPhase(dt);
-    if (s.attention >= 100) onCaught();
+    if (s.attention >= 100) onCaught('attention');
   }
 
   function resetRoundState() {
@@ -2034,6 +2119,9 @@
     s.pendingEnd = false;
     s.lateShown = false;
     s.lastTickSecond = DURATION;
+    s.seenTime = 0;
+    s.lastSeenAction = null;
+    s.catchReason = 'attention';
     s.maxMult = 1;
     s.maxStreak = 0;
     s.popupAcc = 0;
@@ -2123,6 +2211,8 @@
     s.popupTime = 0;
     s.popupAcc = 0;
     s.emitTime = 0;
+    s.seenTime = 0;
+    s.lastSeenAction = null;
 
     els.stage.classList.remove('is-caught', 'is-shaking');
     window.clearTimeout(stampTimer);
@@ -3641,9 +3731,9 @@
     if (state.mode === 'ready' || state.mode === 'result') return;
     let text = '';
     if (kind === 'warn') text = '？';
-    else if (kind === 'scan') text = '嗯……';
-    else if (kind === 'approach') text = '汪义轩？';
-    else if (kind === 'caught') text = '汪义轩！';
+    else if (kind === 'scan') text = isNaughtyId(state.action) ? '嗯？！' : '嗯……';
+    else if (kind === 'approach') text = isNaughtyId(state.action) ? '还动？' : '汪义轩？';
+    else if (kind === 'caught') text = state.catchReason === 'seen' ? '还动？' : '汪义轩！';
     if (!text) return;
     const caught = kind === 'caught';
     const cx = visual.teacherX + (caught ? 22 : 81) + Math.sin(t * 4) * 3;
